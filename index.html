@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ポストデータエディター</title>
+<style>
+body{margin:0;font-family:"Segoe UI",sans-serif;background:#eef3f8}
+#start,#editor{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh}
+button{padding:10px 20px;border:none;border-radius:12px;background:#0b7cff;color:#fff;font-size:16px;cursor:pointer}
+button:hover{background:#0066dd}
+.row{display:flex;gap:10px}
+#editor{display:none;align-items:stretch;padding:20px;box-sizing:border-box;height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center}
+#houses{display:flex;gap:16px;overflow:auto;padding:20px 0}
+.house{background:#fff;border-radius:16px;padding:20px;min-width:220px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.house h2{text-align:center;margin:0 0 10px}
+input[type=text]{width:100%;padding:8px;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div id="start">
+<h1>ポストデータエディター</h1>
+<div class="row">
+<button id="newBtn">新規作成</button>
+<button id="openBtn">開く</button>
+</div>
+<input id="fileInput" type="file" accept=".post" hidden>
+</div>
+
+<div id="editor">
+<div class="top">
+<div>
+<label>家の数:
+<input id="count" type="number" min="1" max="100" value="1">
+</label>
+</div>
+<button id="saveBtn">保存</button>
+</div>
+<div id="houses"></div>
+</div>
+
+<script>
+const start=document.getElementById("start");
+const editor=document.getElementById("editor");
+const houses=document.getElementById("houses");
+const count=document.getElementById("count");
+
+function render(n){
+ houses.innerHTML="";
+ for(let i=0;i<n;i++){
+  const d=document.createElement("div");
+  d.className="house";
+  d.innerHTML=`<h2>🏠 家 ${i+1}</h2>
+  <label>名前</label>
+  <input type="text" class="name">`;
+  houses.appendChild(d);
+ }
+}
+render(1);
+
+count.oninput=()=>render(Math.max(1,parseInt(count.value)||1));
+
+newBtn.onclick=()=>{
+ start.style.display="none";
+ editor.style.display="flex";
+};
+
+saveBtn.onclick=()=>{
+ const data={
+  version:1,
+  houses:[...document.querySelectorAll(".name")].map(e=>({name:e.value}))
+ };
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download=prompt("ファイル名を入力してください","ポストデータ")+".post";
+ a.click();
+ URL.revokeObjectURL(a.href);
+};
+
+openBtn.onclick=()=>fileInput.click();
+
+fileInput.onchange=e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const obj=JSON.parse(r.result);
+   if(typeof obj.version!=="number"||!Array.isArray(obj.houses))
+    throw 0;
+   start.style.display="none";
+   editor.style.display="flex";
+   count.value=obj.houses.length;
+   render(obj.houses.length);
+   document.querySelectorAll(".name").forEach((el,i)=>{
+      el.value=obj.houses[i]?.name||"";
+   });
+  }catch{
+   alert("中身がおかしいです。\n正しい .post ファイルを読み込んでください。");
+  }
+ };
+ r.readAsText(f);
+};
+</script>
+</body>
+</html>
