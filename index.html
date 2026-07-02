@@ -52,6 +52,7 @@ function render(n){
   const d=document.createElement("div");
   d.className="house";
   d.innerHTML=`<h2>🏠 家 ${i+1}</h2>
+  <label><input type="checkbox" class="checked"> チェック</label><br><br>
   <label>名前</label>
   <input type="text" class="name">`;
   houses.appendChild(d);
@@ -69,7 +70,10 @@ newBtn.onclick=()=>{
 saveBtn.onclick=()=>{
  const data={
   version:1,
-  houses:[...document.querySelectorAll(".name")].map(e=>({name:e.value}))
+  houses:[...document.querySelectorAll(".house")].map(h=>({
+      name:h.querySelector(".name").value,
+      checked:h.querySelector(".checked").checked
+    }))
  };
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const a=document.createElement("a");
@@ -94,8 +98,9 @@ fileInput.onchange=e=>{
    editor.style.display="flex";
    count.value=obj.houses.length;
    render(obj.houses.length);
-   document.querySelectorAll(".name").forEach((el,i)=>{
-      el.value=obj.houses[i]?.name||"";
+   document.querySelectorAll(".house").forEach((house,i)=>{
+      house.querySelector(".name").value=obj.houses[i]?.name||"";
+      house.querySelector(".checked").checked=!!obj.houses[i]?.checked;
    });
   }catch{
    alert("中身がおかしいです。\n正しい .post ファイルを読み込んでください。");
